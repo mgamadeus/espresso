@@ -1,21 +1,32 @@
+<img src="design/logo/espresso-1024.png" width="128" alt="">
+
 # Espresso
 
-Menu bar app that keeps the Mac awake, **also while its displays are off**. Made because Lungo only holds
-`PreventUserIdleDisplaySleep`: once the displays are switched off, the Mac falls asleep and the VPN drops (2026-12-24).
+A macOS menu bar app that keeps the Mac awake, **also while its displays are off**. macOS 14.4 or later, Apple silicon and Intel.
 
-- A click opens the menu: on/off, period, display, moon key, battery pause, launch at login.
-- Next to the cup: ∞ (without end), the time left (`1:59 h`, `15 min`), or nothing when the Mac may sleep.
-- Active = `PreventUserIdleSystemSleep`. "Never Turn Display Off Automatically" adds `PreventUserIdleDisplaySleep`.
-- The moon key (F6) switches the displays off: mapped to F18 like `hidutil` does, given back when the app ends.
-- Limits: a closed lid without external display, "Sleep" in the Apple menu and an empty battery still put the Mac to sleep.
+Apps that only keep the *display* on stop working the moment the display is switched off: the Mac falls asleep, VPNs drop,
+long jobs stand still. Espresso asks macOS to keep the *Mac* awake and leaves the display out of it.
 
-| | |
+## Use
+
+A click on the cup opens the menu.
+
+| Next to the cup | Means |
 |---|---|
-| `./install-app.sh [--login-item]` | build, self-test, sign, install into /Applications |
-| `Espresso --self-test` | checks the switching against the system's own list |
-| `ESPRESSO_DRY_RUN=1` | "displays off" is only logged |
-| `~/Library/Logs/Espresso.log` | switching, displays, every sleep of the Mac |
-| `pmset -g assertions` | what is held right now |
+| ∞ | awake without end |
+| `1:59 h`, `30 min`, `42 s` | awake, time left |
+| – | paused: battery at 20 % or less |
+| nothing, empty cup | off, the Mac may sleep |
 
-Logo: `design/logo/` — `Espresso.icon` (app icon), `menu-active.svg` and `menu-inactive.svg` (18×18 pt). Until they
-exist the app uses a system symbol.
+- **Period:** without end, or 15 minutes to 12 hours.
+- **Turn Off Now** and the **moon key** (Do Not Disturb, F6) switch the displays off; the Mac works on.
+- **Never Turn Display Off Automatically** keeps the displays on as well.
+- Closing the lid without an external display, *Sleep* in the Apple menu and an empty battery still put the Mac to sleep.
+
+No permissions, no network access, no administrator rights. The interface is German or English, after the system's language.
+
+## Build
+
+`scripts/install-local.sh` builds, checks and installs into /Applications (needs Xcode).
+
+For agents and contributors: [CLAUDE.md](CLAUDE.md), [docs/](docs/).
