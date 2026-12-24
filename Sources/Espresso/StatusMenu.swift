@@ -53,6 +53,18 @@ final class StatusMenuController: NSObject, NSApplicationDelegate, NSMenuDelegat
         displayOff.usesMoonKey = UserDefaults.standard.bool(forKey: "moonKey")
         watchPower()
         watchSleep()
+        // Espresso --preview <seconds>: open the menu once, to look at it.
+        if let index = CommandLine.arguments.firstIndex(of: "--preview") {
+            let seconds = CommandLine.arguments.dropFirst(index + 1).first.flatMap(Double.init) ?? 3
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+                guard let self else { return }
+                let timer = Timer(timeInterval: seconds, repeats: false) { [weak self] _ in MainActor.assumeIsolated { self?.menu.cancelTracking() } }
+                RunLoop.main.add(timer, forMode: .common)
+                self.statusItem.menu = self.menu
+                self.statusItem.button?.performClick(nil)
+                self.statusItem.menu = nil
+            }
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) { displayOff.usesMoonKey = false }
@@ -117,7 +129,7 @@ final class StatusMenuController: NSObject, NSApplicationDelegate, NSMenuDelegat
     private var statusText: String {
         guard keeper.isActive else { return L("Aus: Der Mac darf einschlafen", "Off: the Mac may sleep") }
         if keeper.isPausedByBattery { return L("Pause: Akku fast leer", "Paused: battery low") }
-        guard let end = keeper.end else { return L("Wach ohne Ende, auch bei Bildschirm aus", "Awake without end, also with the display off") }
+        guard let end = keeper.end else { return L("Wach, auch bei ausgeschaltetem Bildschirm", "Awake, also with the display off") }
         let time = end.formatted(date: Calendar.current.isDateInToday(end) ? .omitted : .abbreviated, time: .shortened)
         return L("Wach bis \(time)", "Awake until \(time)")
     }
