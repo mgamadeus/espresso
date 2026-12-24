@@ -138,7 +138,7 @@ final class StatusMenuController: NSObject, NSApplicationDelegate, NSMenuDelegat
         guard keeper.isActive else { return L("Aus: Der Mac darf einschlafen", "Off: the Mac may sleep") }
         if keeper.isPausedByBattery { return L("Pause: Akku fast leer", "Paused: battery low") }
         guard let end = keeper.end else { return L("Wach: dauerhaft", "Awake: without end") }
-        let time = end.formatted(date: Calendar.current.isDateInToday(end) ? .omitted : .abbreviated, time: .shortened)
+        let time = end.formatted(date: .omitted, time: .shortened)
         return L("Wach: noch \(Remaining.exact(until: end)), bis \(time) Uhr", "Awake: \(Remaining.exact(until: end)) left, until \(time)")
     }
 
