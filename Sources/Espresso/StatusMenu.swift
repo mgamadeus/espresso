@@ -46,10 +46,8 @@ final class StatusMenuController: NSObject, NSApplicationDelegate, NSMenuDelegat
         UserDefaults.standard.register(defaults: ["moonKey": true])
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.autosaveName = "Espresso"
-        statusItem.button?.target = self
-        statusItem.button?.action = #selector(clicked)
-        statusItem.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         buildMenu()
+        statusItem.menu = menu
         keeper.onChange = { [weak self] in self?.refresh() }
         keeper.restore()
         displayOff.usesMoonKey = UserDefaults.standard.bool(forKey: "moonKey")
@@ -65,24 +63,12 @@ final class StatusMenuController: NSObject, NSApplicationDelegate, NSMenuDelegat
                 if let minutes { self.keeper.activate(minutes: minutes) }
                 let timer = Timer(timeInterval: seconds, repeats: false) { [weak self] _ in MainActor.assumeIsolated { self?.menu.cancelTracking() } }
                 RunLoop.main.add(timer, forMode: .common)
-                self.statusItem.menu = self.menu
                 self.statusItem.button?.performClick(nil)
-                self.statusItem.menu = nil
             }
         }
     }
 
     func applicationWillTerminate(_ notification: Notification) { displayOff.usesMoonKey = false }
-
-    /// Click: on or off. Right click or Control-click: the menu.
-    @objc private func clicked() {
-        let event = NSApp.currentEvent
-        if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true {
-            statusItem.menu = menu
-            statusItem.button?.performClick(nil)
-            statusItem.menu = nil
-        } else { keeper.toggle() }
-    }
 
     // MARK: Menu
 
