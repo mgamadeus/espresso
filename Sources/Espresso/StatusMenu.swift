@@ -22,7 +22,7 @@ final class StatusMenuController: NSObject, NSApplicationDelegate, NSMenuDelegat
     private lazy var activeView = SwitchItemView(title: L("Mac wach halten", "Keep Mac Awake")) { [weak self] on in
         on ? self?.keeper.activate(until: nil) : self?.keeper.deactivate()
     }
-    private lazy var displayView = SwitchItemView(title: L("Bildschirm anlassen", "Keep Display On")) { [weak self] in
+    private lazy var displayView = SwitchItemView(title: L("Bildschirm nicht automatisch ausschalten", "Never Turn Display Off Automatically")) { [weak self] in
         self?.keeper.keepsDisplayOn = $0
     }
     private lazy var moonView = SwitchItemView(title: L("Mond-Taste (F6) schaltet Bildschirm aus", "Moon Key (F6) Turns Display Off")) { [weak self] in
@@ -37,7 +37,6 @@ final class StatusMenuController: NSObject, NSApplicationDelegate, NSMenuDelegat
         catch { Log.write("launch at login: \(error.localizedDescription)") }
         self?.refresh()
     }
-    private let statusLine = StatusLineView()
     private let durationMenu = NSMenu()
     private let durationItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private var ticker: Timer?
@@ -78,7 +77,6 @@ final class StatusMenuController: NSObject, NSApplicationDelegate, NSMenuDelegat
         menu.showsStateColumn = false
         menu.minimumWidth = SwitchItemView.width
         menu.addItem(item(activeView))
-        menu.addItem(item(statusLine))
         let forever = NSMenuItem(title: L("Dauerhaft", "Without End"), action: #selector(chooseDuration), keyEquivalent: "")
         forever.target = self
         durationMenu.addItem(forever)
@@ -134,7 +132,6 @@ final class StatusMenuController: NSObject, NSApplicationDelegate, NSMenuDelegat
         moonView.isOn = UserDefaults.standard.bool(forKey: "moonKey")
         batteryView.isOn = keeper.pausesOnLowBattery
         loginView.isOn = SMAppService.mainApp.status == .enabled
-        durationItem.title = L("Dauer: ", "Duration: ") + durationName
         for item in durationMenu.items {
             item.state = keeper.isActive && item.tag == (keeper.minutes ?? 0) && !item.isSeparatorItem
                 && (item.tag != 0 || keeper.end == nil) ? .on : .off
@@ -151,12 +148,8 @@ final class StatusMenuController: NSObject, NSApplicationDelegate, NSMenuDelegat
         } else if !runs { ticker?.invalidate(); ticker = nil }
     }
 
-    private var durationName: String {
-        guard keeper.isActive else { return L("aus", "off") }
-        guard keeper.end != nil else { return L("dauerhaft", "without end") }
-        guard let entry = Self.durations.first(where: { $0.minutes == keeper.minutes }) else { return L("begrenzt", "limited") }
-        return L(entry.de, entry.en)
-    }
+    /// One row for mode, time left and the choice of the period.
+    private var durationText: String { keeper.isActive ? statusText : L("Wach halten für …", "Keep Awake For…") }
 
     /// The mode next to the cup: ∞, the time left, or nothing when the Mac may sleep.
     private func refreshTime() {
@@ -166,7 +159,8 @@ final class StatusMenuController: NSObject, NSApplicationDelegate, NSMenuDelegat
             statusItem.button?.imagePosition = mark.isEmpty ? .imageOnly : .imageLeading
             statusItem.button?.title = mark
         }
-        statusLine.text = statusText
+        durationItem.attributedTitle = NSAttributedString(string: durationText, attributes: [
+            .font: NSFont.monospacedDigitSystemFont(ofSize: NSFont.menuFont(ofSize: 0).pointSize, weight: keeper.isActive ? .semibold : .regular)])
         statusItem.button?.toolTip = "Espresso – \(statusText)"
         statusItem.button?.setAccessibilityLabel("Espresso, \(statusText)")
     }
@@ -223,32 +217,6 @@ enum Remaining {
     }
 }
 
-/// The line under the main switch: mode and time left, readable and with digits that do not jump.
-final class StatusLineView: NSView {
-    private let label = NSTextField(labelWithString: " ")
-    var text: String {
-        get { label.stringValue }
-        set { if label.stringValue != newValue { label.stringValue = newValue } }
-    }
-
-    init() {
-        super.init(frame: NSRect(x: 0, y: 0, width: SwitchItemView.width, height: 24))
-        autoresizingMask = [.width]
-        label.font = .monospacedDigitSystemFont(ofSize: NSFont.menuFont(ofSize: 0).pointSize, weight: .semibold)
-        label.textColor = .labelColor
-        label.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(label)
-        NSLayoutConstraint.activate([
-            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
-            label.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -14),
-            label.centerYAnchor.constraint(equalTo: centerYAnchor),
-        ])
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("not used") }
-}
-
 /// The mark in the menu bar: the delivered drawing if it is in the bundle, else a system symbol.
 enum MenuBarIcon {
     static func image(active: Bool) -> NSImage? {
@@ -263,7 +231,7 @@ enum MenuBarIcon {
 
 /// A menu row with a switch, as in Pegel.
 final class SwitchItemView: NSView {
-    static let width: CGFloat = 330
+    static let width: CGFloat = 350
     private let toggle = NSSwitch()
     private let onChange: (Bool) -> Void
 

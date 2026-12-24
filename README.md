@@ -5,7 +5,7 @@ Menu bar app that keeps the Mac awake, **also while its displays are off**. Made
 
 - A click opens the menu: on/off, period, display, moon key, battery pause, launch at login.
 - Next to the cup: ∞ (without end), the time left (`1:59 h`, `15 min`), or nothing when the Mac may sleep.
-- Active = `PreventUserIdleSystemSleep`. "Keep Display On" adds `PreventUserIdleDisplaySleep`.
+- Active = `PreventUserIdleSystemSleep`. "Never Turn Display Off Automatically" adds `PreventUserIdleDisplaySleep`.
 - The moon key (F6) switches the displays off: mapped to F18 like `hidutil` does, given back when the app ends.
 - Limits: a closed lid without external display, "Sleep" in the Apple menu and an empty battery still put the Mac to sleep.
 
