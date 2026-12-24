@@ -2,11 +2,14 @@
 
 1. Raise `VERSION`, add the entry to `CHANGELOG.md`, commit.
 2. `NOTARY_PROFILE=<name> scripts/release.sh`: both architectures, hardened runtime, signed timestamp, upload to Apple's
-   notary service, ticket attached to the app, checked with `spctl`. Result: `build/release/Espresso-<version>.zip`.
+   notary service, ticket attached to the app, checked with `spctl`. Result: `build/release/Espresso.zip`.
 3. `scripts/install-local.sh build/app.noindex/Espresso.app` installs exactly that bundle.
 4. Tag it: `git tag v<version> && git push origin main v<version>`.
 5. Only on the owner's word, publish:
-   `gh release create v<version> build/release/Espresso-<version>.zip build/release/checksums.txt --title "Espresso <version>"`.
+   `gh release create v<version> build/release/Espresso.zip build/release/checksums.txt --title "Espresso <version>"`.
+   The zip keeps the same name in every release, so one address always gives the newest:
+   `https://github.com/mgamadeus/espresso/releases/latest/download/Espresso.zip` (linked in README.md).
+6. Check it: download from that address, unpack, `spctl --assess --type execute --verbose=2 Espresso.app`.
 
 Signing needs a "Developer ID Application" identity in the keychain, the notary service an App Store Connect key stored as a
 `notarytool` profile. The names on this Mac are in `CLAUDE.local.md`.

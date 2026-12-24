@@ -7,6 +7,12 @@ A macOS menu bar app that keeps the Mac awake, **also while its displays are off
 Apps that only keep the *display* on stop working the moment the display is switched off: the Mac falls asleep, VPNs drop,
 long jobs stand still. Espresso asks macOS to keep the *Mac* awake and leaves the display out of it.
 
+## Download
+
+**[Download Espresso](https://github.com/mgamadeus/espresso/releases/latest/download/Espresso.zip)** (always the newest version)
+
+Unpack it, move Espresso to Applications, open it. It is signed and checked by Apple. There is no automatic update.
+
 ## Use
 
 A click on the cup opens the menu.

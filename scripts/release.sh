@@ -2,7 +2,7 @@
 # Builds Espresso for any Mac: both architectures, signed, checked by Apple's notary service, ticket attached.
 #   NOTARY_PROFILE=<name> scripts/release.sh
 # NOTARY_PROFILE names credentials in the keychain, stored once with: xcrun notarytool store-credentials <name>
-# Result: build/release/Espresso-<version>.zip and checksums.txt. Raise VERSION and commit first.
+# Result: build/release/Espresso.zip and checksums.txt. Raise VERSION and commit first.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${NOTARY_PROFILE:?NOTARY_PROFILE is required, see the head of this script}"
@@ -21,6 +21,6 @@ fi
 xcrun stapler staple "$app"
 xcrun stapler validate "$app"
 spctl --assess --type execute --verbose=2 "$app"
-ditto -c -k --keepParent "$app" "$out/Espresso-$version.zip"
-(cd "$out" && shasum -a 256 "Espresso-$version.zip" > checksums.txt)
-echo "Released: $PWD/$out/Espresso-$version.zip"
+ditto -c -k --keepParent "$app" "$out/Espresso.zip"
+(cd "$out" && shasum -a 256 "Espresso.zip" > checksums.txt)
+echo "Ready: $PWD/$out/Espresso.zip ($version)"

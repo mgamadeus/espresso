@@ -35,5 +35,6 @@ Skills in `.claude/skills/`: `build-install` (change, check, install on this Mac
 - No dependencies, no permissions, no network access, no `sudo` without the owner's word.
 - Texts in the menu: German and English together, through `L(de, en)`. Files, comments and commits: English.
 - Commit after each finished piece of work and keep the page it changes true in the same commit. Push after committing.
-  Never force. Making the repository public or publishing a release needs the owner's word each time.
+  Never force. The repository is public: what is pushed
+  stays public. Publishing a release needs the owner's word each time.
 - No personal data in tracked files; it belongs in `CLAUDE.local.md`.

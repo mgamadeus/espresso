@@ -11,3 +11,4 @@
 | 2026-12-25 | Logo D: marbled crema from above, white cup on orange | first round was too simple; the crema is to be rich |
 | 2026-12-25 | Own projects live in `~/Development/Apps/`, not under `Forks/` | it is no fork |
 | 2026-12-25 | Signed and notarised by Apple, like the owner's app tailmix | opens on other Macs without a warning |
+| 2026-12-25 | Public on GitHub, with a fixed download address | the owner's word |
