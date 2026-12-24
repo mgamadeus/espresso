@@ -151,9 +151,9 @@ final class StatusMenuController: NSObject, NSApplicationDelegate, NSMenuDelegat
     /// One row for mode, time left and the choice of the period.
     private var durationText: String { keeper.isActive ? statusText : L("Wach halten für …", "Keep Awake For…") }
 
-    /// The mode next to the cup: ∞, the time left, or nothing when the Mac may sleep.
+    /// Next to the cup: the time left while a period runs, else nothing. Awake or not is the cup itself, full or empty.
     private func refreshTime() {
-        let mark = !keeper.isActive ? "" : keeper.isPausedByBattery ? "–" : keeper.end.map(Remaining.short) ?? "∞"
+        let mark = !keeper.isActive ? "" : keeper.isPausedByBattery ? "–" : keeper.end.map(Remaining.short) ?? ""
         if statusItem.button?.title != mark {
             statusItem.button?.font = .monospacedDigitSystemFont(ofSize: NSFont.menuBarFont(ofSize: 0).pointSize, weight: .regular)
             statusItem.button?.imagePosition = mark.isEmpty ? .imageOnly : .imageLeading

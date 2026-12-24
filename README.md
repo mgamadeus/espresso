@@ -17,12 +17,12 @@ Unpack it, move Espresso to Applications, open it. It is signed and checked by A
 
 A click on the cup opens the menu.
 
-| Next to the cup | Means |
+| In the menu bar | Means |
 |---|---|
-| ∞ | awake without end |
-| `1:59 h`, `30 min`, `42 s` | awake, time left |
-| – | paused: battery at 20 % or less |
-| nothing, empty cup | off, the Mac may sleep |
+| full cup | awake without end |
+| full cup and `1:59 h`, `30 min`, `42 s` | awake, time left |
+| empty cup and – | paused: battery at 20 % or less |
+| empty cup | off, the Mac may sleep |
 
 - **Period:** without end, or 15 minutes to 12 hours.
 - **Turn Off Now** and the **moon key** (Do Not Disturb, F6) switch the displays off; the Mac works on.

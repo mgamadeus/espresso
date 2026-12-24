@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 (2026-12-25)
+
+- Awake without end shows only the full cup, no ∞. The time left appears only while a period runs.
+
 ## 0.2.0 (2026-12-25)
 
 - App icon with marbled crema, own menu bar marks.

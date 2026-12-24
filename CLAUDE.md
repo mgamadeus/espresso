@@ -28,7 +28,8 @@ Skills in `.claude/skills/`: `build-install` (change, check, install on this Mac
 
 - **The core promise:** active means the Mac does not fall asleep from idleness, whatever the displays do. Every change to
   `PowerAssertion.swift` or `AwakeKeeper.swift` runs the self-test and gets a line there for new behaviour.
-- **The mode is always visible:** without end, time left, paused or off, in the menu and next to the cup.
+- **The mode is always visible:** in the menu in words; in the menu bar the cup is full (awake) or
+  empty, with the time left only while a period runs (no sign for "without end").
 - **Do not switch the owner's displays off for a test.** `ESPRESSO_DRY_RUN=1` only logs it.
 - **One app at a time holds the moon key.** End the installed Espresso before starting a test copy, start it again after.
 - End only processes you started or the installed Espresso, by PID; no broad `pkill`.
