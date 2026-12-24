@@ -16,6 +16,8 @@ final class AwakeKeeper {
     private(set) var isActive = false
     /// nil: without end.
     private(set) var end: Date?
+    /// The chosen period; nil: without end.
+    private(set) var minutes: Int?
 
     var keepsDisplayOn: Bool {
         get { defaults.bool(forKey: "keepsDisplayOn") }
@@ -39,13 +41,18 @@ final class AwakeKeeper {
     func restore() {
         guard defaults.bool(forKey: "active") else { return update() }
         if let saved = defaults.object(forKey: "end") as? Date {
-            if saved > Date() { activate(until: saved) } else { deactivate() }
+            if saved > Date() { activate(until: saved, minutes: defaults.object(forKey: "minutes") as? Int) } else { deactivate() }
         } else { activate(until: nil) }
     }
 
-    func activate(until end: Date?) {
+    func activate(minutes: Int) {
+        activate(until: Date().addingTimeInterval(Double(minutes) * 60), minutes: minutes)
+    }
+
+    func activate(until end: Date?, minutes: Int? = nil) {
         isActive = true
         self.end = end
+        self.minutes = end == nil ? nil : minutes
         timer?.invalidate(); timer = nil
         if let end {
             let timer = Timer(fire: end, interval: 0, repeats: false) { [weak self] _ in
@@ -62,6 +69,7 @@ final class AwakeKeeper {
     func deactivate() {
         isActive = false
         end = nil
+        minutes = nil
         timer?.invalidate(); timer = nil
         save()
         Log.write("inactive")
@@ -85,5 +93,6 @@ final class AwakeKeeper {
     private func save() {
         defaults.set(isActive, forKey: "active")
         defaults.set(end, forKey: "end")
+        defaults.set(minutes, forKey: "minutes")
     }
 }

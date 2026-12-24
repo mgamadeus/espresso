@@ -45,10 +45,15 @@ enum SelfTest {
         check("period over: off", held().isEmpty && !keeper.isActive)
         let second = AwakeKeeper(defaults: defaults); second.restore()
         check("next launch stays off", held().isEmpty)
-        second.activate(until: Date().addingTimeInterval(600))
+        second.activate(minutes: 120)
         let third = AwakeKeeper(defaults: defaults); third.restore()
-        check("next launch keeps the period", third.isActive && third.end != nil)
+        check("next launch keeps the period", third.isActive && third.end == second.end && third.minutes == 120)
+        third.activate(until: nil)
+        check("without end replaces the period", third.end == nil && third.minutes == nil)
         third.deactivate(); second.deactivate()
+        check("time left", [7200, 7199, 3600, 3541, 3540, 60, 59].map { Remaining.short($0) }
+              == ["2:00 h", "2:00 h", "1:00 h", "1:00 h", "59 min", "1 min", "59 s"]
+              && Remaining.exact(7199) == "1:59:59" && Remaining.exact(899) == "14:59")
         UserDefaults().removePersistentDomain(forName: suite)
         print(failures == 0 ? "all passed" : "\(failures) failed")
         exit(failures == 0 ? 0 : 1)

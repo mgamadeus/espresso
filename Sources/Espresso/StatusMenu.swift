@@ -37,12 +37,14 @@ final class StatusMenuController: NSObject, NSApplicationDelegate, NSMenuDelegat
         catch { Log.write("launch at login: \(error.localizedDescription)") }
         self?.refresh()
     }
-    private let statusLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    private let statusLine = StatusLineView()
     private let durationMenu = NSMenu()
+    private let durationItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    private var ticker: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         UserDefaults.standard.register(defaults: ["moonKey": true])
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.autosaveName = "Espresso"
         statusItem.button?.target = self
         statusItem.button?.action = #selector(clicked)
@@ -56,8 +58,11 @@ final class StatusMenuController: NSObject, NSApplicationDelegate, NSMenuDelegat
         // Espresso --preview <seconds>: open the menu once, to look at it.
         if let index = CommandLine.arguments.firstIndex(of: "--preview") {
             let seconds = CommandLine.arguments.dropFirst(index + 1).first.flatMap(Double.init) ?? 3
+            // --minutes <n>: with a period running. Without it: without end.
+            let minutes = CommandLine.arguments.firstIndex(of: "--minutes").flatMap { CommandLine.arguments.dropFirst($0 + 1).first }.flatMap(Int.init)
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
                 guard let self else { return }
+                if let minutes { self.keeper.activate(minutes: minutes) }
                 let timer = Timer(timeInterval: seconds, repeats: false) { [weak self] _ in MainActor.assumeIsolated { self?.menu.cancelTracking() } }
                 RunLoop.main.add(timer, forMode: .common)
                 self.statusItem.menu = self.menu
@@ -87,17 +92,19 @@ final class StatusMenuController: NSObject, NSApplicationDelegate, NSMenuDelegat
         menu.showsStateColumn = false
         menu.minimumWidth = SwitchItemView.width
         menu.addItem(item(activeView))
-        statusLine.isEnabled = false
-        menu.addItem(statusLine)
-        let duration = NSMenuItem(title: L("Für eine Dauer", "For a Duration"), action: nil, keyEquivalent: "")
+        menu.addItem(item(statusLine))
+        let forever = NSMenuItem(title: L("Dauerhaft", "Without End"), action: #selector(chooseDuration), keyEquivalent: "")
+        forever.target = self
+        durationMenu.addItem(forever)
+        durationMenu.addItem(.separator())
         for entry in Self.durations {
             let item = NSMenuItem(title: L(entry.de, entry.en), action: #selector(chooseDuration), keyEquivalent: "")
             item.target = self
             item.tag = entry.minutes
             durationMenu.addItem(item)
         }
-        duration.submenu = durationMenu
-        menu.addItem(duration)
+        durationItem.submenu = durationMenu
+        menu.addItem(durationItem)
         menu.addItem(.separator())
         menu.addItem(.sectionHeader(title: L("Bildschirm", "Display")))
         let off = NSMenuItem(title: L("Jetzt ausschalten", "Turn Off Now"), action: #selector(turnDisplayOff), keyEquivalent: "")
@@ -119,7 +126,8 @@ final class StatusMenuController: NSObject, NSApplicationDelegate, NSMenuDelegat
     }
 
     @objc private func chooseDuration(_ sender: NSMenuItem) {
-        keeper.activate(until: Date().addingTimeInterval(Double(sender.tag) * 60))
+        // Tag 0: without end.
+        sender.tag == 0 ? keeper.activate(until: nil) : keeper.activate(minutes: sender.tag)
     }
 
     @objc private func turnDisplayOff() { displayOff.perform(after: 1) }
@@ -129,9 +137,9 @@ final class StatusMenuController: NSObject, NSApplicationDelegate, NSMenuDelegat
     private var statusText: String {
         guard keeper.isActive else { return L("Aus: Der Mac darf einschlafen", "Off: the Mac may sleep") }
         if keeper.isPausedByBattery { return L("Pause: Akku fast leer", "Paused: battery low") }
-        guard let end = keeper.end else { return L("Wach, auch bei ausgeschaltetem Bildschirm", "Awake, also with the display off") }
+        guard let end = keeper.end else { return L("Wach: dauerhaft", "Awake: without end") }
         let time = end.formatted(date: Calendar.current.isDateInToday(end) ? .omitted : .abbreviated, time: .shortened)
-        return L("Wach bis \(time)", "Awake until \(time)")
+        return L("Wach: noch \(Remaining.exact(until: end)), bis \(time) Uhr", "Awake: \(Remaining.exact(until: end)) left, until \(time)")
     }
 
     private func refresh() {
@@ -140,8 +148,39 @@ final class StatusMenuController: NSObject, NSApplicationDelegate, NSMenuDelegat
         moonView.isOn = UserDefaults.standard.bool(forKey: "moonKey")
         batteryView.isOn = keeper.pausesOnLowBattery
         loginView.isOn = SMAppService.mainApp.status == .enabled
-        statusLine.title = statusText
+        durationItem.title = L("Dauer: ", "Duration: ") + durationName
+        for item in durationMenu.items {
+            item.state = keeper.isActive && item.tag == (keeper.minutes ?? 0) && !item.isSeparatorItem
+                && (item.tag != 0 || keeper.end == nil) ? .on : .off
+        }
         statusItem.button?.image = MenuBarIcon.image(active: keeper.holdsSystem)
+        refreshTime()
+        let runs = keeper.isActive && keeper.end != nil
+        if runs, ticker == nil {
+            // Also while the menu is open.
+            let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.refreshTime() } }
+            timer.tolerance = 0.1
+            RunLoop.main.add(timer, forMode: .common)
+            ticker = timer
+        } else if !runs { ticker?.invalidate(); ticker = nil }
+    }
+
+    private var durationName: String {
+        guard keeper.isActive else { return L("aus", "off") }
+        guard keeper.end != nil else { return L("dauerhaft", "without end") }
+        guard let entry = Self.durations.first(where: { $0.minutes == keeper.minutes }) else { return L("begrenzt", "limited") }
+        return L(entry.de, entry.en)
+    }
+
+    /// The mode next to the cup: ∞, the time left, or nothing when the Mac may sleep.
+    private func refreshTime() {
+        let mark = !keeper.isActive ? "" : keeper.isPausedByBattery ? "–" : keeper.end.map(Remaining.short) ?? "∞"
+        if statusItem.button?.title != mark {
+            statusItem.button?.font = .monospacedDigitSystemFont(ofSize: NSFont.menuBarFont(ofSize: 0).pointSize, weight: .regular)
+            statusItem.button?.imagePosition = mark.isEmpty ? .imageOnly : .imageLeading
+            statusItem.button?.title = mark
+        }
+        statusLine.text = statusText
         statusItem.button?.toolTip = "Espresso – \(statusText)"
         statusItem.button?.setAccessibilityLabel("Espresso, \(statusText)")
     }
@@ -177,6 +216,51 @@ final class StatusMenuController: NSObject, NSApplicationDelegate, NSMenuDelegat
         center.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { _ in Log.write("displays are off") }
         center.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { _ in Log.write("displays are on") }
     }
+}
+
+/// The time left, rounded up, so that a period of 2 hours starts at 2:00.
+enum Remaining {
+    static func seconds(until end: Date, now: Date = Date()) -> Int { max(0, Int(end.timeIntervalSince(now).rounded(.up))) }
+
+    /// For the menu: 1:59:42 or 14:59.
+    static func exact(until end: Date) -> String { exact(seconds(until: end)) }
+    static func exact(_ s: Int) -> String {
+        s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String(format: "%d:%02d", s / 60, s % 60)
+    }
+
+    /// For the menu bar: "2:00 h", "15 min", "42 s".
+    static func short(until end: Date) -> String { short(seconds(until: end)) }
+    static func short(_ s: Int) -> String {
+        if s < 60 { return "\(s) s" }
+        let minutes = (s + 59) / 60
+        return minutes >= 60 ? String(format: "%d:%02d h", minutes / 60, minutes % 60) : "\(minutes) min"
+    }
+}
+
+/// The line under the main switch: mode and time left, readable and with digits that do not jump.
+final class StatusLineView: NSView {
+    private let label = NSTextField(labelWithString: " ")
+    var text: String {
+        get { label.stringValue }
+        set { if label.stringValue != newValue { label.stringValue = newValue } }
+    }
+
+    init() {
+        super.init(frame: NSRect(x: 0, y: 0, width: SwitchItemView.width, height: 24))
+        autoresizingMask = [.width]
+        label.font = .monospacedDigitSystemFont(ofSize: NSFont.menuFont(ofSize: 0).pointSize, weight: .semibold)
+        label.textColor = .labelColor
+        label.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(label)
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
+            label.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -14),
+            label.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("not used") }
 }
 
 /// The mark in the menu bar: the delivered drawing if it is in the bundle, else a system symbol.
